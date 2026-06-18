@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Davi TV</title>
+    <style>
+        /* --- DESIGN INTERFACES ESCURAS ESPORTIVAS --- */
+        :root {
+            --azul: #1a73e8;
+            --verde: #2ecc71;
+            --sofascore: #f2a900;
+            --fundo: #0b0e11;
+            --texto: #f5f6f7;
+            --texto-secundario: #9aa0a6;
+            --card-bg: #181b20;
+            --borda: #2a2e35;
+            --vermelho: #ff4d4d;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--fundo); color: var(--texto); padding-top: 60px; padding-bottom: 75px; }
+        
+        /* --- NAVEGAÇÃO E HEADER --- */
+        header { background-color: #000; color: var(--verde); border-bottom: 2px solid var(--azul); position: fixed; top: 0; width: 100%; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .bottom-nav { background-color: #000; position: fixed; bottom: 0; width: 100%; display: flex; overflow-x: auto; white-space: nowrap; border-top: 1px solid var(--borda); z-index: 1000; padding: 5px 0; scrollbar-width: none; }
+        .bottom-nav::-webkit-scrollbar { display: none; }
+        .bottom-nav button { flex: 1; min-width: 75px; background: none; border: none; padding: 10px 5px; font-size: 13px; color: var(--texto-secundario); cursor: pointer; border-bottom: 3px solid transparent; }
+        .bottom-nav button.active { color: var(--azul); border-bottom: 3px solid var(--azul); font-weight: bold; }
+        .admin-btn { color: var(--verde) !important; font-weight: bold; display: none; }
+
+        /* --- SUB-ABAS ADMIN --- */
+        .admin-sub-nav { display: flex; overflow-x: auto; background: #13161a; padding: 5px; gap: 5px; margin-bottom: 15px; border-radius: 5px; scrollbar-width: none; }
+        .admin-sub-nav button { background: #20242b; border: 1px solid var(--borda); color: var(--texto-secundario); padding: 8px 12px; font-size: 12px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+        .admin-sub-nav button.active { background: var(--verde); color: #000; font-weight: bold; }
+        .admin-sub-content { display: none; }
+        .admin-sub-content.active { display: block; }
+
+        /* --- CARDS E COMPONENTES --- */
+        .container { padding: 15px; display: none; }
+        .container.active { display: block; }
+        .card { background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--borda); margin-bottom: 15px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--borda); padding-bottom: 5px; }
+        .badge { background: var(--verde); color: #000; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+        .badge-azul { background: var(--azul); color: #fff; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+        .badge-nota { background: var(--sofascore); color: #000; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        
+        /* --- TABELAS --- */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; background: var(--card-bg); }
+        th, td { padding: 8px 5px; text-align: center; border-bottom: 1px solid var(--borda); }
+        th { background: #13161a; color: var(--azul); font-weight: bold; }
+        td.time-nome { text-align: left; font-weight: bold; }
+
+        /* --- FORMULÁRIOS --- */
+        input, select, textarea { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid var(--borda); border-radius: 5px; font-size: 15px; background: #20242b; color: var(--texto); outline: none; }
+        input[type="file"] { background: #181b20; padding: 8px; }
+        button.btn-azul { background: var(--azul); color: white; border: none; padding: 12px; border-radius: 5px; width: 100%; font-size: 15px; cursor: pointer; font-weight: bold; }
+        button.btn-verde { background: var(--verde); color: #000; border: none; padding: 12px; border-radius: 5px; width: 100%; font-size: 15px; cursor: pointer; font-weight: bold; }
+        button.btn-remover { background: transparent; color: var(--vermelho); border: none; font-size: 18px; cursor: pointer; }
+
+        /* --- OBJETOS INDIVIDUAIS --- */
+        .clube-logo { width: 45px; height: 45px; object-fit: cover; border-radius: 50%; border: 2px solid var(--azul); }
+        .jogador-item { display: flex; justify-content: space-between; align-items: center; background: #13161a; padding: 8px; border-radius: 5px; margin-top: 5px; font-size: 13px; border: 1px solid var(--borda); }
+        .chat-msg { background: #13161a; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid var(--azul); }
+        .eventos-jogo { font-size: 11px; color: #aaa; display: flex; justify-content: space-between; margin-top: 10px; border-top: 1px dashed var(--borda); padding-top: 8px; }
+        
+        /* DETALHES DE PARTIDAS EXPANDIDAS */
+        .detalhes-partida-container { display: none; margin-top: 15px; padding-top: 15px; border-top: 2px solid var(--borda); animation: fadeIn 0.3s ease; }
+        .btn-detalhes { background: #20242b; border: 1px solid var(--borda); color: var(--texto); padding: 6px 12px; font-size: 12px; border-radius: 4px; cursor: pointer; margin-top: 10px; width: 100%; font-weight: bold; }
+        .btn-detalhes:hover { background: #2a2e35; }
+        .coluna-detalhes-time { width: 100%; margin-bottom: 15px; }
+        .titulo-time-detalhe { font-size: 14px; color: var(--sofascore); font-weight: bold; margin-bottom: 5px; padding-bottom: 3px; border-bottom: 1px solid var(--borda); text-align: left; }
+
+        /* --- TELA INICIAL --- */
+        #auth-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #050709; z-index: 2000; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .auth-box { width: 100%; max-width: 400px; background: var(--card-bg); border: 1px solid var(--borda); border-radius: 10px; padding: 20px; }
+        .auth-tabs { display: flex; border-bottom: 1px solid var(--borda); margin-bottom: 20px; }
+        .auth-tabs button { flex: 1; background: none; border: none; padding: 10px; color: var(--texto-secundario); font-size: 16px; cursor: pointer; }
+        .auth-tabs button.active { color: var(--verde); border-bottom: 2px solid var(--verde); font-weight: bold; }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        
+        .secao-titulo { color: var(--sofascore); border-left: 4px solid var(--sofascore); padding-left: 8px; margin: 20px 0 10px 0; font-size: 16px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<!-- AUTENTICAÇÃO -->
+<div id="auth-screen">
+    <div class="auth-box">
+        <h1 style="color: var(--verde); text-align: center; margin-bottom: 5px;">Davi TV</h1>
+        <p style="color: var(--texto-secundario); text-align: center; font-size: 12px; margin-bottom: 20px;">Sofascore Engine Pro</p>
+        <div class="auth-tabs">
+            <button id="tab-entrar-btn" class="active" onclick="alternarAuthTab('entrar')">Entrar</button>
+            <button id="tab-registrar-btn" onclick="alternarAuthTab('registrar')">Registrar</button>
+        </div>
+        <div id="form-entrar" class="auth-form active">
+            <input type="text" id="loginNick" placeholder="Nome de Usuário">
+            <input type="password" id="loginSenha" placeholder="Senha">
+            <button onclick="executarLogin()" class="btn-verde">Entrar</button>
+        </div>
+        <div id="form-registrar" class="auth-form">
+            <input type="email" id="regEmail" placeholder="E-mail">
+            <input type="text" id="regNick" placeholder="Nome de Usuário (Nick)">
+            <input type="password" id="regSenha" placeholder="Senha">
+            <button onclick="executarRegistro()" class="btn-azul">Registrar Conta</button>
+        </div>
+    </div>
+</div>
+
+<header>Davi TV</header>
+
+<!-- SISTEMA PRINCIPAL -->
+<div id="app" style="display: none;">
+
+    <!-- NOTÍCIAS -->
+    <div id="aba-noticias" class="container active">
+        <h2 style="color: var(--azul); margin-bottom: 15px;">📰 Notícias</h2>
+        <div id="lista-noticias"></div>
+    </div>
+
+    <!-- CHAT LIVRE -->
+    <div id="aba-chat" class="container">
+        <h2 style="color: var(--azul); margin-bottom: 15px;">💬 Chat Livre</h2>
+        <div class="card" style="display: flex; gap: 10px; padding: 10px; margin-bottom: 10px;">
+            <input type="text" id="inputChat" placeholder="Escreva aqui..." style="margin: 0;">
+            <button onclick="enviarChatLivre()" class="btn-azul" style="margin: 0; width: auto; padding: 0 15px;">Enviar</button>
+        </div>
+        <div id="lista-chatGeral"></div>
+    </div>
+
+    <!-- JOGOS -->
+    <div id="aba-jogos" class="container">
+        <h2 style="color: var(--verde); margin-bottom: 15px;">⚽ Resultados das Partidas</h2>
+        <div id="lista-jogos"></div>
+    </div>
+
+    <!-- TABELAS DE CAMPEONATOS -->
+    <div id="aba-tabelas" class="container">
+        <h2 style="color: var(--azul); margin-bottom: 15px;">🏆 Tabelas e Fases</h2>
+        
+        <!-- PONTOS CORRIDOS -->
+        <div class="card">
+            <h3 style="color: var(--verde);">🇧🇷 Brasileirão Dv Tv (Pontos Corridos)</h3>
+            <div style="overflow-x:auto;">
+                <table id="tabela-brasileirao">
+                    <thead><tr><th>Pos</th><th class="time-nome">Clube</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>SG</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MATA-MATA -->
+        <div class="card">
+            <h3 style="color: var(--sofascore);">🏆 Super Copa do Brasil (Mata-Mata)</h3>
+            <div id="lista-mata-mata" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+    </div>
+
+    <!-- TRANSFERÊNCIAS -->
+    <div id="aba-transferencias" class="container">
+        <h2 style="color: var(--azul); margin-bottom: 15px;">🔄 Mercado de Transferências</h2>
+        <div id="lista-transferencias"></div>
+    </div>
+
+    <!-- CLUBES -->
+    <div id="aba-clubes" class="container">
+        <h2 style="color: var(--verde); margin-bottom: 15px;">🛡️ Gerenciamento de Clubes</h2>
+        <div class="card" style="border: 1px solid var(--verde);">
+            <h3>Criar Clube</h3>
+            <input type="text" id="novoClubeNome" placeholder="Nome do Clube">
+            <label style="font-size:12px; color:var(--texto-secundario);">Logo do clube (Selecione da Galeria):</label>
+            <input type="file" id="novoClubeLogo" accept="image/*">
+            <button onclick="criarClube()" class="btn-verde" style="margin-top:5px;">Registrar Clube</button>
+        </div>
+        <div id="lista-clubes"></div>
+    </div>
+
+    <!-- PAINEL ADMIN -->
+    <div id="aba-admin" class="container">
+        <h2 style="color: var(--verde); margin-bottom: 10px;">⚙️ Painel de Controle Admin</h2>
+        
+        <!-- SUB-NAVEGAÇÃO ADMIN -->
+        <div class="admin-sub-nav">
+            <button id="sub-btn-postar" class="active" onclick="mudarSubAdmin('postar')">Notícias & Transf.</button>
+            <button id="sub-btn-stats" onclick="mudarSubAdmin('stats')">Estatísticas e Ranks</button>
+            <button id="sub-btn-sim" onclick="mudarSubAdmin('sim')">Simulação</button>
+            <button id="sub-btn-clubes" onclick="mudarSubAdmin('clubes')">Clubes e Jogadores</button>
+            <button id="sub-btn-usuarios" onclick="mudarSubAdmin('usuarios')">Registrados</button>
+        </div>
+
+        <!-- SUB-ABA 1: POSTAGENS -->
+        <div id="admin-sub-postar" class="admin-sub-content active">
+            <div class="card">
+                <h3>Criar Comunicado</h3>
+                <select id="adminTipoPost">
+                    <option value="noticia">Notícia Oficial</option>
+                    <option value="transferencia">Transferência de Mercado</option>
+                </select>
+                <input type="text" id="adminPostTitulo" placeholder="Manchete do Comunicado (Apenas para Notícia)">
+                <textarea id="adminPostTexto" placeholder="Escreva os detalhes aqui..." rows="3"></textarea>
+                <button onclick="executarPostAdmin()" class="btn-azul">Publicar Conteúdo</button>
+            </div>
+        </div>
+
+        <!-- SUB-ABA 2: ESTATÍSTICAS E RANKS -->
+        <div id="admin-sub-stats" class="admin-sub-content">
+            <!-- TOP 25 JOGADORES -->
+            <div class="card">
+                <h3 style="color: var(--sofascore);">⭐ Top 25 Melhores Jogadores (Por Média Sofascore)</h3>
+                <p style="font-size:11px; color:var(--texto-secundario); margin-bottom:10px;">Apenas jogadores com no mínimo 1 partida simulada.</p>
+                <div id="rank-top25-global"></div>
+            </div>
+
+            <!-- TOP 10 POR POSIÇÃO -->
+            <div class="card">
+                <h3 style="color: var(--azul);">🏃 Top 10 Líderes por Posição</h3>
+                
+                <div class="secao-titulo">Atacantes (ATA)</div>
+                <div id="rank-pos-ata"></div>
+
+                <div class="secao-titulo">Meias (MEI)</div>
+                <div id="rank-pos-mei"></div>
+
+                <div class="secao-titulo">Zagueiros/Defensores (ZAG)</div>
+                <div id="rank-pos-zag"></div>
+
+                <div class="secao-titulo">Goleiros (GOL)</div>
+                <div id="rank-pos-gol"></div>
+            </div>
+
+            <!-- TOP 10 CLUBES -->
+            <div class="card">
+                <h3 style="color: var(--verde);">📊 Top 10 Clubes (Power Ranking Global)</h3>
+                <p style="font-size:11px; color:var(--texto-secundario); margin-bottom:10px;">Calculado com base na média técnica combinada do elenco.</p>
+                <div id="rank-top10-clubes"></div>
+            </div>
+        </div>
+
+        <!-- SUB-ABA 3: SIMULAÇÃO -->
+        <div id="admin-sub-sim" class="admin-sub-content">
+            <div class="card" style="border: 1px solid var(--verde);">
+                <h3>🎮 Engine de Partidas</h3>
+                <label>Formato/Campeonato:</label>
+                <select id="simTorneio" onchange="ajustarVisibilidadeFase()">
+                    <option value="Amistoso">Amistoso</option>
+                    <option value="Brasileirão Dv Tv">Brasileirão Dv Tv (Pontos Corridos)</option>
+                    <option value="Super Copa do Brasil">Super Copa do Brasil (Mata-Mata)</option>
+                </select>
+                
+                <div id="container-fase-mata" style="display:none;">
+                    <label>Fase do Mata-Mata:</label>
+                    <select id="simFaseMata">
+                        <option value="Quartas de Final">Quartas de Final</option>
+                        <option value="Semifinal">Semifinal</option>
+                        <option value="Grande Final">Grande Final</option>
+                    </select>
+                </div>
+
+                <label>Clube Mandante:</label>
+                <select id="simTimeA"></select>
+                <label>Clube Visitante:</label>
+                <select id="simTimeB"></select>
+                
+                <button onclick="simularPartida()" class="btn-verde" style="margin-top:10px;">Iniciar Simulação Esportiva</button>
+            </div>
+        </div>
+
+        <!-- SUB-ABA 4: TODOS OS CLUBES E ELENCOS -->
+        <div id="admin-sub-clubes" class="admin-sub-content">
+            <div id="admin-lista-todos-clubes"></div>
+        </div>
+
+        <!-- SUB-ABA 5: REGISTRADOS -->
+        <div id="admin-sub-usuarios" class="admin-sub-content">
+            <div class="card">
+                <h3>👥 Contas Cadastradas</h3>
+                <div id="admin-lista-usuarios" style="margin-top:10px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- NAVEGAÇÃO INFERIOR -->
+<nav class="bottom-nav" id="menu-inferior" style="display: none;">
+    <button class="nav-btn active" onclick="mudarAba('aba-noticias', this)">Notícias</button>
+    <button class="nav-btn" onclick="mudarAba('aba-chat', this)">Chat</button>
+    <button class="nav-btn" onclick="mudarAba('aba-jogos', this)">Jogos</button>
+    <button class="nav-btn" onclick="mudarAba('aba-tabelas', this)">Tabelas</button>
+    <button class="nav-btn" onclick="mudarAba('aba-transferencias', this)">Transf.</button>
+    <button class="nav-btn" onclick="mudarAba('aba-clubes', this)">Clubes</button>
+    <button class="nav-btn admin-btn" id="btnAbaAdmin" onclick="mudarAba('aba-admin', this)">Admin</button>
+</nav>
+
+<script>
+    const ADMIN_EMAIL = "Daaviluiz09.ferreira@gmail.com";
+    let usuarioAtual = null;
+
+    // --- BANCO DE DADOS ATUALIZADO (V6 com detalhes internos das partidas) ---
+    let db = JSON.parse(localStorage.getItem('davitv_db_v6')) || {
+        usuarios: [],
+        noticias: [],
+        chatGeral: [],
+        jogos: [],
+        transferencias: [],
+        clubes: [],
+        tabelas: { "Brasileirão Dv Tv": {} },
+        mataMata: []
+    };
+
+    function salvarDB() {
+        localStorage.setItem('davitv_db_v6', JSON.stringify(db));
+        atualizarTelas();
+    }
+
+    // --- CONTROLES DE AUTENTICAÇÃO ---
+    function alternarAuthTab(tipo) {
+        document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+        document.querySelectorAll('.auth-tabs button').forEach(b => b.classList.remove('active'));
+        if (tipo === 'entrar') {
+            document.getElementById('form-entrar').classList.add('active');
+            document.getElementById('tab-entrar-btn').classList.add('active');
+        } else {
+            document.getElementById('form-registrar').classList.add('active');
+            document.getElementById('tab-registrar-btn').classList.add('active');
+        }
+    }
+
+    function executarRegistro() {
+        const email = document.getElementById('regEmail').value.trim();
+        const nick = document.getElementById('regNick').value.trim();
+        const senha = document.getElementById('regSenha').value.trim();
+
+        if (!email || !nick || !senha) return alert("Preencha todos os campos!");
+        if (db.usuarios.some(u => u.email.toLowerCase() === email.toLowerCase())) return alert("E-mail em uso!");
+        if (db.usuarios.some(u => u.nick.toLowerCase() === nick.toLowerCase())) return alert("Nick em uso!");
+
+        const isAdmin = (email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+        db.usuarios.push({ email, nick, senha, isAdmin });
+        salvarDB();
+
+        alert("Conta criada! Acesse a aba Entrar.");
+        alternarAuthTab('entrar');
+        document.getElementById('loginNick').value = nick;
+    }
+
+    function executarLogin() {
+        const nick = document.getElementById('loginNick').value.trim();
+        const senha = document.getElementById('loginSenha').value.trim();
+
+        const usuario = db.usuarios.find(u => u.nick.toLowerCase() === nick.toLowerCase() && u.senha === senha);
+        if (!usuario) return alert("Dados de acesso incorretos.");
+
+        usuarioAtual = usuario;
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        document.getElementById('menu-inferior').style.display = 'flex';
+
+        if (usuarioAtual.isAdmin) {
+            document.getElementById('btnAbaAdmin').style.display = 'inline-block';
+        }
+        atualizarTelas();
+    }
+
+    function mudarAba(idAba, btnElement) {
+        document.querySelectorAll('.container').forEach(aba => aba.classList.remove('active'));
+        document.getElementById(idAba).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        btnElement.classList.add('active');
+    }
+
+    function mudarSubAdmin(subAba) {
+        document.querySelectorAll('.admin-sub-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.admin-sub-nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById(`admin-sub-${subAba}`).classList.add('active');
+        document.getElementById(`sub-btn-${subAba}`).classList.add('active');
+    }
+
+    function ajustarVisibilidadeFase() {
+        const t = document.getElementById('simTorneio').value;
+        document.getElementById('container-fase-mata').style.display = (t === 'Super Copa do Brasil') ? 'block' : 'none';
+    }
+
+    function alternarVisualizacaoDetalhes(idJogo) {
+        const painel = document.getElementById(`detalhes-jogo-${idJogo}`);
+        if(painel.style.display === 'block') {
+            painel.style.display = 'none';
+        } else {
+            painel.style.display = 'block';
+        }
+    }
+
+    // --- ATUALIZAR EXIBIÇÕES ---
+    function atualizarTelas() {
+        renderNoticias();
+        renderChatGeral();
+        renderJogos();
+        renderTransferencias();
+        renderClubes();
+        renderTabelasCampeonatos();
+        
+        atualizarSelectsSimulacao();
+        renderEstatisticasRanks();
+        renderAdminTodosClubes();
+        renderAdminUsuarios();
+    }
+
+    function renderNoticias() {
+        const div = document.getElementById('lista-noticias'); div.innerHTML = "";
+        [...db.noticias].reverse().forEach(n => {
+            div.innerHTML += `<div class="card"><h3 style="color:var(--azul);">${n.titulo}</h3><p style="margin-top:8px;">${n.texto}</p></div>`;
+        });
+    }
+
+    function enviarChatLivre() {
+        const input = document.getElementById('inputChat'); if(!input.value.trim()) return;
+        db.chatGeral.push({ nick: usuarioAtual.nick, texto: input.value, admin: usuarioAtual.isAdmin });
+        input.value = ""; salvarDB();
+    }
+
+    function renderChatGeral() {
+        const div = document.getElementById('lista-chatGeral'); div.innerHTML = "";
+        db.chatGeral.forEach(msg => {
+            let cor = msg.admin ? "color: var(--verde); font-weight: bold;" : "color: var(--azul);";
+            div.innerHTML += `<div class="chat-msg"><div style="font-size:11px; ${cor}">${msg.nick}${msg.admin ? ' [ADMIN]' : ''}</div><div style="margin-top:2px;">${msg.texto}</div></div>`;
+        });
+    }
+
+    function renderTransferencias() {
+        const div = document.getElementById('lista-transferencias'); div.innerHTML = "";
+        [...db.transferencias].reverse().forEach(t => { div.innerHTML += `<div class="card">🔄 ${t.texto}</div>`; });
+    }
+
+    function criarEstruturaTabelaDetalhes(listaJogadores) {
+        if(!listaJogadores || listaJogadores.length === 0) return `<div style="font-size:11px; color:var(--texto-secundario);">Nenhum dado salvo para este time.</div>`;
+        let linhas = listaJogadores.map(j => `
+            <tr>
+                <td style="text-align:left;"><b>${j.nome}</b></td>
+                <td><span class="badge" style="background:#20242b; color:#fff; font-size:9px; padding:1px 4px;">${j.posicao}</span></td>
+                <td style="color:${j.gols > 0 ? 'var(--verde)' : 'var(--texto)'}">${j.gols || 0}</td>
+                <td style="color:${j.assists > 0 ? 'var(--azul)' : 'var(--texto)'}">${j.assists || 0}</td>
+                <td>${j.defesas || 0}</td>
+                <td style="color:${j.cartoes > 0 ? 'var(--vermelho)' : 'var(--texto)'}">${j.cartoes || 0}</td>
+                <td><span class="badge-nota">${Number(j.nota).toFixed(1)}</span></td>
+            </tr>
+        `).join('');
+
+        return `
+            <table>
+                <thead>
+                    <tr>
+                        <th style="text-align:left;">Atleta</th>
+                        <th>Pos</th>
+                        <th>G</th>
+                        <th>A</th>
+                        <th>Def</th>
+                        <th>🟨</th>
+                        <th>Nota</th>
+                    </tr>
+                </thead>
+                <tbody>${linhas}</tbody>
+            </table>`;
+    }
+
+    function renderJogos() {
+        const div = document.getElementById('lista-jogos'); div.innerHTML = "";
+        let totalJogos = db.jogos.length;
+        
+        [...db.jogos].reverse().forEach((j, indexInvertido) => {
+            let realIndex = totalJogos - 1 - indexInvertido;
+            let evA = (j.eventosA || []).map(e => `<div>${e}</div>`).join('');
+            let evB = (j.eventosB || []).map(e => `<div>${e}</div>`).join('');
+            let penHtml = j.penalties ? `<div style="font-size:12px; color:var(--sofascore); font-weight:bold;">Pênaltis: ${j.penalties}</div>` : '';
+            
+            let tabelaTimeA = criarEstruturaTabelaDetalhes(j.detalhesA);
+            let tabelaTimeB = criarEstruturaTabelaDetalhes(j.detalhesB);
+
+            div.innerHTML += `
+                <div class="card" style="text-align: center;">
+                    <div class="badge-azul" style="margin-bottom:10px; display:inline-block;">🏆 ${j.torneio}</div>
+                    <div style="display: flex; justify-content: space-between; font-weight: bold; font-size:16px;">
+                        <div style="width:40%; text-align:right;">${j.timeA}</div>
+                        <div style="width:20%; color: var(--verde);">${j.golsA} - ${j.golsB}</div>
+                        <div style="width:40%; text-align:left;">${j.timeB}</div>
+                    </div>
+                    ${penHtml}
+                    <div class="eventos-jogo">
+                        <div style="width:48%; text-align:right; border-right:1px solid var(--borda); padding-right:5px;">${evA}</div>
+                        <div style="width:48%; text-align:left; padding-left:5px;">${evB}</div>
+                    </div>
+                    
+                    <button class="btn-detalhes" onclick="alternarVisualizacaoDetalhes(${realIndex})">📊 Ver Estatísticas Completas</button>
+                    
+                    <div class="detalhes-partida-container" id="detalhes-jogo-${realIndex}">
+                        <div class="coluna-detalhes-time">
+                            <div class="titulo-time-detalhe">🛡️ Desempenho: ${j.timeA}</div>
+                            ${tabelaTimeA}
+                        </div>
+                        <div class="coluna-detalhes-time" style="margin-top:15px;">
+                            <div class="titulo-time-detalhe">🛡️ Desempenho: ${j.timeB}</div>
+                            ${tabelaTimeB}
+                        </div>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function renderTabelasCampeonatos() {
+        const tbody = document.querySelector("#tabela-brasileirao tbody"); tbody.innerHTML = "";
+        let dadosCamp = db.tabelas["Brasileirão Dv Tv"] || {};
+        let listaOrdenada = Object.keys(dadosCamp).map(nome => ({ nome, ...dadosCamp[nome] }));
+        listaOrdenada.sort((a,b) => b.p - a.p || b.sg - a.sg || b.gp - a.gp);
+        listaOrdenada.forEach((time, idx) => {
+            tbody.innerHTML += `<tr><td><b>${idx + 1}°</b></td><td class="time-nome">${time.nome}</td><td style="color: var(--verde); font-weight:bold;">${time.p}</td><td>${time.j}</td><td>${time.v}</td><td>${time.e}</td><td>${time.d}</td><td>${time.gp}</td><td>${time.sg}</td></tr>`;
+        });
+
+        const divMata = document.getElementById('lista-mata-mata'); divMata.innerHTML = "";
+        if(db.mataMata.length === 0) {
+            divMata.innerHTML = `<div style="text-align:center; font-size:12px; color:var(--texto-secundario);">Nenhuma partida eliminatória jogada nesta temporada.</div>`;
+        } else {
+            [...db.mataMata].reverse().forEach(m => {
+                let penText = m.penaltis ? ` (Pen: ${m.penaltis})` : '';
+                divMata.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:#20242b; padding:8px; border-radius:4px; font-size:12px; border:1px solid var(--borda);">
+                        <span style="color:var(--sofascore); font-weight:bold; width:25%;">${m.fase}</span>
+                        <span style="width:75%; text-align:right;"><b>${m.timeA}</b> ${m.golsA} x ${m.golsB} <b>${m.timeB}</b>${penText} <br> <small style="color:var(--verde);">Classificado: ${m.vencedor}</small></span>
+                    </div>`;
+            });
+        }
+    }
+
+    function obterTodosJogadoresEstruturados() {
+        let lista = [];
+        db.clubes.forEach(c => {
+            c.jogadores.forEach(j => {
+                let media = j.stats.jogos > 0 ? (j.stats.totalNota / j.stats.jogos) : 0;
+                lista.push({
+                    nome: j.nome, posicao: j.posicao, clube: c.nome,
+                    gols: j.stats.gols, assists: j.stats.assists,
+                    jogos: j.stats.jogos, media: media
+                });
+            });
+        });
+        return lista;
+    }
+
+    function renderEstatisticasRanks() {
+        let jogadores = obterTodosJogadoresEstruturados();
+        let ativos = jogadores.filter(j => j.jogos > 0);
+        
+        ativos.sort((a,b) => b.media - a.media || b.gols - a.gols || b.assists - a.assists);
+
+        const div25 = document.getElementById('rank-top25-global'); div25.innerHTML = "";
+        let top25 = ativos.slice(0, 25);
+        if(top25.length === 0) div25.innerHTML = "<div style='font-size:12px; color:var(--texto-secundario);'>Nenhum dado de jogo disponível.</div>";
+        top25.forEach((j, i) => {
+            div25.innerHTML += `<div class="jogador-item"><span><b>${i+1}° ${j.nome}</b> <small>(${j.clube})</small> <span class="badge" style="background:#20242b; color:#fff; font-size:10px;">${j.posicao}</span></span><span>⚽ ${j.gols} | 👟 ${j.assists} | <span class="badge-nota">${j.media.toFixed(2)}</span></span></div>`;
+        });
+
+        renderRankPosicao(ativos, 'ATA', 'rank-pos-ata');
+        renderRankPosicao(ativos, 'MEI', 'rank-pos-mei');
+        renderRankPosicao(ativos, 'ZAG', 'rank-pos-zag');
+        renderRankPosicao(ativos, 'GOL', 'rank-pos-gol');
+
+        const divClubes = document.getElementById('rank-top10-clubes'); divClubes.innerHTML = "";
+        let rankingClubes = db.clubes.map(c => {
+            let jDoClube = ativos.filter(j => j.clube === c.nome);
+            let somaMedias = jDoClube.reduce((acc, current) => acc + current.media, 0);
+            let mediaClube = jDoClube.length > 0 ? (somaMedias / jDoClube.length) : 0;
+            return { nome: c.nome, mediaTecnica: mediaClube, logo: c.logo };
+        });
+        
+        rankingClubes.sort((a,b) => b.mediaTecnica - a.mediaTecnica);
+        let top10Clubes = rankingClubes.slice(0, 10);
+        if(top10Clubes.length === 0) divClubes.innerHTML = "<div style='font-size:12px; color:var(--texto-secundario);'>Sem dados técnicos de clubes.</div>";
+        top10Clubes.forEach((c, i) => {
+            divClubes.innerHTML += `<div class="jogador-item"><span><b>${i+1}° ${c.nome}</b></span><span class="badge-nota" style="background:var(--azul); color:#fff;">⭐ ${c.mediaTecnica.toFixed(2)}</span></div>`;
+        });
+    }
+
+    function renderRankPosicao(listaAtivos, pos, elementId) {
+        const div = document.getElementById(elementId); div.innerHTML = "";
+        let filtrados = listaAtivos.filter(j => j.posicao === pos).slice(0, 10);
+        if(filtrados.length === 0) { div.innerHTML = "<div style='font-size:11px; color:var(--texto-secundario); padding-left:10px;'>Sem dados.</div>"; return; }
+        filtrados.forEach((j, i) => {
+            div.innerHTML += `<div class="jogador-item" style="border-left:2px solid var(--azul);"><span><b>${i+1}° ${j.nome}</b> <small>(${j.clube})</small></span><span>⚽ ${j.gols} | <span class="badge-nota">${j.media.toFixed(2)}</span></span></div>`;
+        });
+    }
+
+    function renderClubes() {
+        const div = document.getElementById('lista-clubes'); div.innerHTML = "";
+        db.clubes.forEach((clube, iClube) => {
+            let permissao = (clube.ownerNick === usuarioAtual.nick || usuarioAtual.isAdmin);
+            if(clube.ownerNick === usuarioAtual.nick || !permissao) {
+                let jHtml = clube.jogadores.map((j, iJog) => {
+                    let m = j.stats.jogos > 0 ? (j.stats.totalNota / j.stats.jogos).toFixed(2) : "6.00";
+                    return `
+                    <div class="jogador-item">
+                        <div><span style="color:var(--verde); font-weight:bold;">${j.posicao}</span> - ${j.nome}
+                            <div class="stats-badge" style="font-size:11px; color:var(--texto-secundario);">⚽${j.stats.gols} | 👟${j.stats.assists} | 🧤${j.stats.defesas} | 📈Média: ${m}</div>
+                        </div>
+                        ${permissao ? `<button class="btn-remover" onclick="removerJogador(${iClube}, ${iJog})">×</button>` : ''}
+                    </div>`}).join("");
+
+                div.innerHTML += `
+                    <div class="card">
+                        <div class="card-header">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <img src="${clube.logo || ''}" class="clube-logo" onerror="this.style.display='none'">
+                                <h3>${clube.nome}</h3>
+                            </div>
+                            <span class="badge">Dono: ${clube.ownerNick}</span>
+                        </div>
+                        <div>${jHtml}</div>
+                        ${permissao ? `
+                        <div style="display:flex; gap:5px; margin-top:10px;">
+                            <input type="text" id="addJN-${iClube}" placeholder="Jogador" style="margin:0;">
+                            <select id="addJP-${iClube}" style="margin:0; width:85px;">
+                                <option value="ATA">ATA</option><option value="MEI">MEI</option><option value="ZAG">ZAG</option><option value="GOL">GOL</option>
+                            </select>
+                            <button class="btn-verde" style="margin:0; width:auto; padding:0 15px;" onclick="adicionarJogador(${iClube})">+</button>
+                        </div>` : ''}
+                    </div>`;
+            }
+        });
+    }
+
+    function criarClube() {
+        const nome = document.getElementById('novoClubeNome').value.trim();
+        const fileInput = document.getElementById('novoClubeLogo');
+        if (!nome) return alert("Insira o nome do clube!");
+        if (!usuarioAtual.isAdmin) {
+            if(db.clubes.filter(c => c.ownerNick === usuarioAtual.nick).length >= 2) return alert("Limite de 2 clubes atingido!");
+        }
+        const salvarClube = (base64Img) => {
+            db.clubes.push({ nome, logo: base64Img, ownerNick: usuarioAtual.nick, jogadores: [] });
+            document.getElementById('novoClubeNome').value = ""; fileInput.value = ""; salvarDB();
+        };
+        if(fileInput.files && fileInput.files[0]) {
+            const reader = new FileReader(); reader.onload = function(e) { salvarClube(e.target.result); }; reader.readAsDataURL(fileInput.files[0]);
+        } else { salvarClube(""); }
+    }
+
+    function adicionarJogador(iClube) {
+        const nome = document.getElementById(`addJN-${iClube}`).value.trim();
+        const posicao = document.getElementById(`addJP-${iClube}`).value; if(!nome) return;
+        db.clubes[iClube].jogadores.push({ nome, posicao, stats: { gols:0, assists:0, defesas:0, cartoes:0, totalNota:0, jogos:0 } });
+        salvarDB();
+    }
+
+    function removerJogador(iClube, iJog) { db.clubes[iClube].jogadores.splice(iJog, 1); salvarDB(); }
+
+    function executarPostAdmin() {
+        const tipo = document.getElementById('adminTipoPost').value;
+        const texto = document.getElementById('adminPostTexto').value.trim(); if(!texto) return alert("Escreva um texto.");
+        if(tipo === 'noticia') {
+            const titulo = document.getElementById('adminPostTitulo').value.trim() || "Aviso Oficial";
+            db.noticias.push({ titulo, texto }); document.getElementById('adminPostTitulo').value = "";
+        } else { db.transferencias.push({ texto }); }
+        document.getElementById('adminPostTexto').value = ""; salvarDB();
+    }
+
+    function renderAdminTodosClubes() {
+        const div = document.getElementById('admin-lista-todos-clubes'); div.innerHTML = "";
+        db.clubes.forEach(c => {
+            let elHtml = c.jogadores.map(j => `<div>• [${j.posicao}] ${j.nome} (Jogos: ${j.stats.jogos})</div>`).join('');
+            div.innerHTML += `<div class="card"><h4 style="color:var(--azul);">${c.nome} (Dono: ${c.ownerNick})</h4><div style="font-size:12px; margin-top:5px; color:var(--texto-secundario);">${elHtml || 'Sem jogadores'}</div></div>`;
+        });
+    }
+
+    function renderAdminUsuarios() {
+        const div = document.getElementById('admin-lista-usuarios'); div.innerHTML = "";
+        db.usuarios.forEach(u => {
+            div.innerHTML += `<div style="padding:8px; border-bottom:1px solid var(--borda); font-size:13px; display:flex; justify-content:space-between;"><span>👤 <b>${u.nick}</b> (${u.email})</span><span style="color:${u.isAdmin ? 'var(--verde)' : '#aaa'}">${u.isAdmin ? 'Admin' : 'Membro'}</span></div>`;
+        });
+    }
+
+    function atualizarSelectsSimulacao() {
+        const selA = document.getElementById('simTimeA'); const selB = document.getElementById('simTimeB'); if(!selA || !selB) return;
+        let opt = db.clubes.map((c, i) => `<option value="${i}">${c.nome}</option>`).join('');
+        selA.innerHTML = opt; selB.innerHTML = opt;
+    }
+
+    // --- ENGINE DE SIMULAÇÃO SOFASCORE COM DIFICULDADE POR POSIÇÃO ---
+    function simularPartida() {
+        if (!usuarioAtual.isAdmin) return;
+        const torneio = document.getElementById('simTorneio').value;
+        const idA = document.getElementById('simTimeA').value; const idB = document.getElementById('simTimeB').value;
+        if(!idA || !idB || idA === idB) return alert("Selecione dois times diferentes!");
+        
+        const clubeA = db.clubes[idA]; const clubeB = db.clubes[idB];
+        if(clubeA.jogadores.length === 0 || clubeB.jogadores.length === 0) return alert("Ambos os times precisam ter jogadores no elenco!");
+
+        let golsA = Math.floor(Math.random() * 5);
+        let golsB = Math.floor(Math.random() * 5);
+        let logA = []; let logB = [];
+        let stringPenaltis = "";
+        let vencedorMataMata = "";
+
+        if(torneio === "Super Copa do Brasil" && golsA === golsB) {
+            let penA = 0; let penB = 0;
+            while(penA === penB) {
+                penA = Math.floor(Math.random() * 6) + 3;
+                penB = Math.floor(Math.random() * 6) + 3;
+            }
+            stringPenaltis = `${penA} x ${penB}`;
+            vencedorMataMata = (penA > penB) ? clubeA.nome : clubeB.nome;
+        } else {
+            vencedorMataMata = (golsA > golsB) ? clubeA.nome : clubeB.nome;
+        }
+
+        // Distribuição Sofascore com captação de snapshots individuais
+        let dadosPartidaA = distribuirSofascorePartida(clubeA, golsA, logA);
+        let dadosPartidaB = distribuirSofascorePartida(clubeB, golsB, logB);
+
+        if(torneio === "Brasileirão Dv Tv") {
+            if(!db.tabelas[torneio]) db.tabelas[torneio] = {};
+            if(!db.tabelas[torneio][clubeA.nome]) db.tabelas[torneio][clubeA.nome] = { p:0, j:0, v:0, e:0, d:0, gp:0, gc:0, sg:0 };
+            if(!db.tabelas[torneio][clubeB.nome]) db.tabelas[torneio][clubeB.nome] = { p:0, j:0, v:0, e:0, d:0, gp:0, gc:0, sg:0 };
+
+            let tA = db.tabelas[torneio][clubeA.nome]; let tB = db.tabelas[torneio][clubeB.nome];
+            tA.j++; tB.j++; tA.gp += golsA; tA.gc += golsB; tB.gp += golsB; tB.gc += golsA;
+
+            if(golsA > golsB) { tA.p += 3; tA.v++; tB.d++; }
+            else if(golsB > golsA) { tB.p += 3; tB.v++; tA.d++; }
+            else { tA.p += 1; tB.p += 1; tA.e++; tB.e++; }
+            tA.sg = tA.gp - tA.gc; tB.sg = tB.gp - tB.gc;
+        }
+
+        if(torneio === "Super Copa do Brasil") {
+            const fase = document.getElementById('simFaseMata').value;
+            db.mataMata.push({
+                fase, timeA: clubeA.nome, timeB: clubeB.nome,
+                golsA, golsB, penaltis: stringPenaltis, vencedor: vencedorMataMata
+            });
+        }
+
+        db.jogos.push({ 
+            torneio, 
+            timeA: clubeA.nome, 
+            timeB: clubeB.nome, 
+            golsA, 
+            golsB, 
+            penalties: stringPenaltis, 
+            eventosA: logA, 
+            eventosB: logB,
+            detalhesA: dadosPartidaA,
+            detalhesB: dadosPartidaB
+        });
+        
+        salvarDB();
+        alert("Simulação de Jogo Processada!");
+    }
+
+    function distribuirSofascorePartida(clube, golsMarcados, logTime) {
+        let snapshotJogadores = {};
+        let notasDoJogo = {};
+        
+        // Inicializa notas iniciais em 6.0 e monta o snapshot em branco
+        clube.jogadores.forEach(j => {
+            notasDoJogo[j.nome] = 6.0 + (Math.random() * 1.2 - 0.4); 
+            snapshotJogadores[j.nome] = { nome: j.nome, posicao: j.posicao, gols: 0, assists: 0, defesas: 0, cartoes: 0, nota: 6.0 };
+        });
+
+        // Função de Sorteio Baseada em Pesos Reais por Posição
+        function sortearJogadorPorPeso(tipoEvento) {
+            let pesos = {
+                'gol':    { 'ATA': 70, 'MEI': 24, 'ZAG': 5, 'GOL': 1 },
+                'assist': { 'MEI': 60, 'ATA': 28, 'ZAG': 11, 'GOL': 1 }
+            };
+            
+            let totalPeso = clube.jogadores.reduce((acc, j) => acc + pesos[tipoEvento][j.posicao], 0);
+            let sorteio = Math.random() * totalPeso;
+            let acumulado = 0;
+            
+            for (let j of clube.jogadores) {
+                acumulado += pesos[tipoEvento][j.posicao];
+                if (sorteio <= acumulado) return j;
+            }
+            return clube.jogadores[0];
+        }
+
+        // Distribuição de Gols e Assistências ponderados
+        for(let i=0; i<golsMarcados; i++) {
+            let artilheiro = sortearJogadorPorPeso('gol');
+            artilheiro.stats.gols++;
+            snapshotJogadores[artilheiro.nome].gols++;
+            notasDoJogo[artilheiro.nome] += 1.6;
+            logTime.push(`⚽ Gol: ${artilheiro.nome}`);
+
+            // Assistências com pesos técnicos
+            if(Math.random() > 0.3 && clube.jogadores.length > 1) {
+                let garcom = sortearJogadorPorPeso('assist');
+                if(garcom.nome === artilheiro.nome) {
+                    // Impede o cara de cruzar e cabecear se houver outras opções
+                    garcom = clube.jogadores.find(j => j.nome !== artilheiro.nome) || garcom;
+                }
+                garcom.stats.assists++;
+                snapshotJogadores[garcom.nome].assists++;
+                notasDoJogo[garcom.nome] += 1.0;
+                logTime.push(`👟 Assist: ${garcom.nome}`);
+            }
+        }
+
+        // Defesas de Goleiro (+0.5 por intervenção)
+        let defesas = Math.floor(Math.random() * 6);
+        let gqs = clube.jogadores.filter(j => j.posicao === 'GOL');
+        let arqueiro = gqs.length > 0 ? gqs[0] : clube.jogadores[0];
+        arqueiro.stats.defesas += defesas;
+        snapshotJogadores[arqueiro.nome].defesas += defesas;
+        notasDoJogo[arqueiro.nome] += (defesas * 0.5);
+
+        // Cartões Disciplinares (-1.0 na nota)
+        if(Math.random() > 0.5) {
+            let penalizado = clube.jogadores[Math.floor(Math.random() * clube.jogadores.length)];
+            penalizado.stats.cartoes++;
+            snapshotJogadores[penalizado.nome].cartoes++;
+            notasDoJogo[penalizado.nome] -= 1.0;
+            logTime.push(`🟨 Cartão: ${penalizado.nome}`);
+        }
+
+        // Consolidação das médias técnicas e aplicação dos limites (0,0 a 10,0)
+        let listaSnapshotFinal = [];
+        clube.jogadores.forEach(j => {
+            let notaFinal = Math.max(0.0, Math.min(10.0, notasDoJogo[j.nome]));
+            j.stats.totalNota += notaFinal;
+            j.stats.jogos++;
+            
+            snapshotJogadores[j.nome].nota = notaFinal;
+            listaSnapshotFinal.push(snapshotJogadores[j.nome]);
+        });
+
+        return listaSnapshotFinal;
+    }
+</script>
+</body>
+</html>
